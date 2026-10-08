@@ -61,7 +61,7 @@ AtmanForge currently uses [Replicate](https://replicate.com) as its sole provide
 |-------|-----------------|------------------|------------------|-------|
 | Gemini 2.5 | `google/nano-banana` | up to 6 | $0.039 | |
 | Gemini 3.0 Pro | `google/nano-banana-pro` | up to 14 | $0.15 (1K/2K), $0.30 (4K) | 1K / 2K / 4K output |
-| Gemini 3.1 Flash | `google/nano-banana-2` | up to 14 | $0.067 (1K), $0.101 (2K), $0.151 (4K) | 1K / 2K / 4K output; widest aspect range (1:8 → 8:1) |
+| Nano Banana 2.1 | `google/nano-banana-2.1` | up to 14 | $0.0336 (1K), $0.0504 (2K), $0.1134 (4K) | 1K / 2K / 4K output; widest aspect range (1:8 → 8:1); optional Google Search / Image Search grounding |
 | GPT Image 1.5 | `openai/gpt-image-1.5` | up to 10 | $0.013 – $0.136 by quality | Quality, background, input fidelity; batches server-side |
 | GPT Image 2 | `openai/gpt-image-2` | up to 10 | $0.012 – $0.128 by quality | Quality, background incl. transparent; batches server-side |
 | GPT Image 2.5 Sunburst | `openai/gpt-image-2.5-sunburst` | up to 10 | $0.012 – $0.50 by quality | OpenAI's most capable; adds `xhigh` and `max` quality |
@@ -123,7 +123,7 @@ copy.
 
 All fields except `nativeBatchKey`, `referenceKey`, `visibleByDefault`, and `cost` must be present — arrays and objects may be empty, but not omitted.
 
-Out of the box the picker shows Gemini 3.0 Pro, Gemini 3.1 Flash, GPT Image 2, GPT Image 2.5 Sunburst, and GPT Image
+Out of the box the picker shows Gemini 3.0 Pro, Nano Banana 2.1, GPT Image 2, GPT Image 2.5 Sunburst, and GPT Image
 2.5 Flare; the rest ship hidden. Once you change any toggle in **Settings → Models**, your choice sticks and these
 defaults no longer apply.
 

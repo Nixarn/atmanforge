@@ -392,12 +392,16 @@ struct ImageInspectorView: View {
                 .aspectRatio(contentMode: .fill)
                 .frame(width: 48, height: 48)
                 .clipShape(RoundedRectangle(cornerRadius: 4))
+                .contentShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(
                     RoundedRectangle(cornerRadius: 4)
                         .stroke(isSelected ? Color.accentColor : Color.clear, lineWidth: 2)
                 )
                 .onHover { isHovered in
                     updateHoveredPreviewURL(isHovered: isHovered, previewURL: url)
+                }
+                .onDrag {
+                    NSItemProvider(contentsOf: url) ?? NSItemProvider()
                 }
         }
         #else

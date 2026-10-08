@@ -98,6 +98,10 @@ struct AIGenerationPanel: View {
                                         .frame(width: 72, height: 72)
                                         .clipped()
                                         .clipShape(RoundedRectangle(cornerRadius: 6))
+                                        // Clipping doesn't clip hit-testing: a wide image filled to
+                                        // 72×72 still catches clicks across its full width, covering
+                                        // the previous cell's remove button.
+                                        .contentShape(RoundedRectangle(cornerRadius: 6))
 
                                     Button {
                                         appState.removeReferenceImage(at: index)

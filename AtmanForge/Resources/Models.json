@@ -33,10 +33,10 @@
     },
     {
       "id": "gemini-3.1-flash",
-      "displayName": "Gemini 3.1 Flash",
+      "displayName": "Nano Banana 2.1",
       "kind": "generation",
-      "replicateModelID": "google/nano-banana-2",
-      "cost": { "perImage": 0.067, "byResolution": { "1K": 0.067, "2K": 0.101, "4K": 0.151 } },
+      "replicateModelID": "google/nano-banana-2.1",
+      "cost": { "perImage": 0.0336, "byResolution": { "1K": 0.0336, "2K": 0.0504, "4K": 0.1134 } },
       "aspectRatios": ["1:8", "1:4", "9:16", "2:3", "3:4", "4:5", "1:1", "5:4", "4:3", "3:2", "16:9", "21:9", "4:1", "8:1"],
       "resolutions": ["1K", "2K", "4K"],
       "maxImages": 4,
@@ -44,7 +44,10 @@
       "maxReferenceImages": 14,
       "referenceKey": { "name": "image_input", "kind": "array" },
       "staticInputs": { "output_format": "png" },
-      "parameters": []
+      "parameters": [
+        { "key": "google_search", "label": "Google Search Grounding", "control": "toggle", "default": false },
+        { "key": "image_search", "label": "Image Search Grounding", "control": "toggle", "default": false }
+      ]
     },
     {
       "id": "gpt-image-1.5",
