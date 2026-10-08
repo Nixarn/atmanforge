@@ -78,6 +78,34 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
+                #if os(macOS)
+                Section("Image Editor") {
+                    HStack {
+                        if let editor = appState.imageEditorURL {
+                            Image(nsImage: AppLauncher.icon(of: editor))
+                            Text(AppLauncher.displayName(of: editor))
+                        } else {
+                            Text("None")
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Choose…") {
+                            if let app = AppLauncher.chooseApplication(title: "Choose Image Editor") {
+                                appState.imageEditorURL = app
+                            }
+                        }
+                        if appState.imageEditorURL != nil {
+                            Button("Clear") {
+                                appState.imageEditorURL = nil
+                            }
+                        }
+                    }
+                    Text("Right-click a result and choose \"Open in …\" to edit it in this app.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                #endif
+
                 Section("Thumbnails") {
                     Picker("Max size", selection: Binding(
                         get: { appState.thumbnailMaxPixelSize },

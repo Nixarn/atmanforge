@@ -421,6 +421,10 @@ struct ThumbnailHoverView: View {
                 Label("Show in Finder", systemImage: "folder")
             }
 
+            #if os(macOS)
+            OpenWithMenuItems(fileURLs: multiSelectedImageURLs ?? [fileURL])
+            #endif
+
             Divider()
 
             if let urls = multiSelectedImageURLs {

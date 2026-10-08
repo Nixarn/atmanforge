@@ -473,6 +473,8 @@ struct ImageInspectorView: View {
             Label("Show in Finder", systemImage: "folder")
         }
 
+        OpenWithMenuItems(fileURLs: [imageURL])
+
         Button {
             appState.exportSelectedImages()
         } label: {

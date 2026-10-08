@@ -632,6 +632,14 @@ struct LibraryView: View {
             } label: {
                 Label(isMulti ? "Export \(selectedCount) Images" : "Export", systemImage: "square.and.arrow.up")
             }
+
+            if isMulti, let root = projectRoot {
+                OpenWithMenuItems(fileURLs: appState.selectedLibraryImageIDs.map {
+                    root.appendingPathComponent("generations/\($0)")
+                })
+            } else {
+                OpenWithMenuItems(fileURLs: [fileURL])
+            }
             #endif
 
             Divider()

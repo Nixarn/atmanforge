@@ -109,6 +109,11 @@ class AppState {
         didSet { UserDefaults.standard.set(showCostEstimates, forKey: "showCostEstimates") }
     }
 
+    /// App chosen in Settings for "Open in <app>" on result images. nil = none.
+    var imageEditorURL: URL? = UserDefaults.standard.url(forKey: "imageEditorURL") {
+        didSet { UserDefaults.standard.set(imageEditorURL, forKey: "imageEditorURL") }
+    }
+
     var thumbnailMigrationProgress: Double?
 
     var hiddenModels: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "hiddenModels") ?? []) {
