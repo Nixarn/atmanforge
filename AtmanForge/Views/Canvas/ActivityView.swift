@@ -13,12 +13,24 @@ struct ActivityView: View {
         appState.projectManager.projectsRootURL
     }
 
+    /// Jobs inside the date filter. Unfinished jobs always show, so a running
+    /// generation can't vanish behind the filter.
+    private var visibleJobs: [GenerationJob] {
+        guard let cutoff = appState.activityDateFilter.cutoff() else { return appState.generationJobs }
+        return appState.generationJobs.filter {
+            $0.createdAt >= cutoff || $0.status == .running || $0.status == .pending
+        }
+    }
+
     var body: some View {
+        let jobs = visibleJobs
         Group {
             if appState.generationJobs.isEmpty {
                 emptyState
+            } else if jobs.isEmpty {
+                filteredEmptyState
             } else {
-                jobListView
+                jobListView(jobs)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -44,10 +56,25 @@ struct ActivityView: View {
         }
     }
 
-    private var jobListView: some View {
+    private var filteredEmptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "calendar")
+                .font(.system(size: 48))
+                .foregroundStyle(.quaternary)
+            Text("Nothing from \(appState.activityDateFilter.label.lowercased())")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            Button("Show All Time") {
+                appState.activityDateFilter = .all
+            }
+            .buttonStyle(.link)
+        }
+    }
+
+    private func jobListView(_ jobs: [GenerationJob]) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(appState.generationJobs) { job in
+                ForEach(jobs) { job in
                     jobRow(job)
                         .onHover { isHovered in
                             hoveredJobID = isHovered ? job.id : nil

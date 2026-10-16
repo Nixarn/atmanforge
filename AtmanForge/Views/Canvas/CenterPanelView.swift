@@ -24,6 +24,9 @@ struct CenterPanelView: View {
 
             Spacer()
 
+            dateFilterMenu
+                .padding(.trailing, 12)
+
             thumbnailScaleSlider
         }
         .padding(.horizontal, 12)
@@ -50,6 +53,37 @@ struct CenterPanelView: View {
                 )
         }
         .buttonStyle(.plain)
+    }
+
+    private var dateFilterMenu: some View {
+        let current = appState.selectedCenterTab == .activity
+            ? appState.activityDateFilter
+            : appState.libraryDateFilter
+
+        return Menu {
+            ForEach(DateFilter.allCases, id: \.self) { filter in
+                Button {
+                    if appState.selectedCenterTab == .activity {
+                        appState.activityDateFilter = filter
+                    } else {
+                        appState.libraryDateFilter = filter
+                    }
+                } label: {
+                    if filter == current {
+                        Label(filter.label, systemImage: "checkmark")
+                    } else {
+                        Text(filter.label)
+                    }
+                }
+            }
+        } label: {
+            Label(current.label, systemImage: "calendar")
+                .font(.caption)
+                .foregroundStyle(current == .all ? Color.secondary : Color.accentColor)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Show only items from this period")
     }
 
     private var thumbnailScaleSlider: some View {

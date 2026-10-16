@@ -47,19 +47,28 @@ struct LibraryImageEntry: Identifiable {
 struct LibraryView: View {
     @Environment(AppState.self) private var appState
     var thumbnailMaxSize: CGFloat = 96
+    /// Select mode: a plain click toggles an image, and the header offers bulk delete.
+    @State private var isSelecting = false
+
+    /// Pixel dimensions by file name + modification date. Reading them means
+    /// opening every PNG, which made large libraries slow to redraw.
+    private static var pixelSizeCache: [String: (width: Int, height: Int)] = [:]
     private var projectRoot: URL? {
         appState.projectManager.projectsRootURL
     }
 
     // MARK: - Build entries from disk + .meta files
 
-    private var allEntries: [LibraryImageEntry] {
-        guard let root = projectRoot else { return [] }
+    /// Entries inside the date filter, plus how many images exist in total so
+    /// the empty state can tell "no images" from "none in this period".
+    private var libraryContents: (entries: [LibraryImageEntry], totalCount: Int) {
+        guard let root = projectRoot else { return ([], 0) }
         let generationsDir = root.appendingPathComponent("generations")
         let fm = FileManager.default
 
-        guard let files = try? fm.contentsOfDirectory(atPath: generationsDir.path) else { return [] }
+        guard let files = try? fm.contentsOfDirectory(atPath: generationsDir.path) else { return ([], 0) }
         let pngFiles = files.filter { $0.hasSuffix(".png") }.sorted()
+        let cutoff = appState.libraryDateFilter.cutoff()
 
         // Build a lookup from image path → (job, index) for selection support
         var jobLookup: [String: (GenerationJob, Int)] = [:]
@@ -79,22 +88,36 @@ struct LibraryView: View {
             // File size
             let attrs = try? fm.attributesOfItem(atPath: fileURL.path)
             let fileSize = attrs?[.size] as? UInt64 ?? 0
-
-            // Pixel dimensions via CGImageSource (lightweight, no full decode)
-            var pw = 0
-            var ph = 0
-            if let source = CGImageSourceCreateWithURL(fileURL as CFURL, nil),
-               let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
-                pw = props[kCGImagePropertyPixelWidth] as? Int ?? 0
-                ph = props[kCGImagePropertyPixelHeight] as? Int ?? 0
-            }
-
-            let thumbPath = ".thumbnails/\(fileName)"
+            let fileDate = attrs?[.modificationDate] as? Date ?? Date()
 
             // Find matching job for selection
             let match = jobLookup[relativePath]
 
-            let fileDate = attrs?[.modificationDate] as? Date ?? Date()
+            // Filter by date before the expensive part below
+            if let cutoff, (meta?.createdAt ?? match?.0.createdAt ?? fileDate) < cutoff {
+                return nil
+            }
+
+            // Pixel dimensions via CGImageSource (lightweight, no full decode)
+            let cacheKey = "\(fileName)|\(fileDate.timeIntervalSince1970)"
+            let pixelSize: (width: Int, height: Int)
+            if let cached = Self.pixelSizeCache[cacheKey] {
+                pixelSize = cached
+            } else {
+                var pw = 0
+                var ph = 0
+                if let source = CGImageSourceCreateWithURL(fileURL as CFURL, nil),
+                   let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] {
+                    pw = props[kCGImagePropertyPixelWidth] as? Int ?? 0
+                    ph = props[kCGImagePropertyPixelHeight] as? Int ?? 0
+                }
+                pixelSize = (pw, ph)
+                Self.pixelSizeCache[cacheKey] = pixelSize
+            }
+            let pw = pixelSize.width
+            let ph = pixelSize.height
+
+            let thumbPath = ".thumbnails/\(fileName)"
 
             return LibraryImageEntry(
                 id: fileName,
@@ -111,7 +134,7 @@ struct LibraryView: View {
             )
         }
 
-        return sortedEntries(entries)
+        return (sortedEntries(entries), pngFiles.count)
     }
 
     private func sortedEntries(_ entries: [LibraryImageEntry]) -> [LibraryImageEntry] {
@@ -152,26 +175,34 @@ struct LibraryView: View {
     // MARK: - Body
 
     var body: some View {
+        let contents = libraryContents
+        let entries = contents.entries
         VStack(spacing: 0) {
-            if !allEntries.isEmpty {
-                if appState.libraryViewMode == .grid {
-                    gridHeaderBar
-                } else {
+            if contents.totalCount > 0 {
+                headerBar(entries: entries)
+                if appState.libraryViewMode == .list && !entries.isEmpty {
+                    Divider()
                     listColumnHeader
                 }
                 Divider()
             }
 
             Group {
-                if allEntries.isEmpty {
+                if contents.totalCount == 0 {
                     emptyState
+                } else if entries.isEmpty {
+                    filteredEmptyState
                 } else if appState.libraryViewMode == .grid {
-                    imageGrid
+                    imageGrid(entries)
                 } else {
-                    imageList
+                    imageList(entries)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onChange(of: appState.libraryDateFilter) {
+            // Don't leave images selected that the new filter hides
+            appState.clearImageSelection()
         }
         #if os(macOS)
         .background(Color(nsColor: .windowBackgroundColor))
@@ -181,12 +212,63 @@ struct LibraryView: View {
         #endif
     }
 
-    // MARK: - Grid Header Bar
+    // MARK: - Header Bar
 
-    private var gridHeaderBar: some View {
-        HStack {
-            gridSortMenu
-            Spacer()
+    private func headerBar(entries: [LibraryImageEntry]) -> some View {
+        // Only visible images count: the selection can still hold images the
+        // date filter now hides, and bulk delete must never reach those.
+        let visibleSelection = appState.selectedLibraryImageIDs.intersection(entries.map(\.id))
+
+        return HStack(spacing: 12) {
+            if isSelecting {
+                Text("\(visibleSelection.count) selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                if visibleSelection.count < entries.count {
+                    Button("Select All") {
+                        appState.selectedLibraryImageIDs = Set(entries.map(\.id))
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                } else {
+                    Button("Deselect All") {
+                        appState.clearImageSelection()
+                    }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                }
+
+                Spacer()
+
+                Button(role: .destructive) {
+                    appState.requestDeleteLibraryImages(visibleSelection, alwaysConfirm: true)
+                } label: {
+                    Label("Delete", systemImage: "trash")
+                        .font(.caption)
+                }
+                .disabled(visibleSelection.isEmpty)
+
+                Button("Done") {
+                    isSelecting = false
+                }
+                .font(.caption)
+                .keyboardShortcut(.cancelAction)
+            } else {
+                if appState.libraryViewMode == .grid {
+                    gridSortMenu
+                }
+                Spacer()
+                Button {
+                    isSelecting = true
+                } label: {
+                    Label("Select", systemImage: "checkmark.circle")
+                        .font(.caption)
+                }
+                .disabled(entries.isEmpty)
+            }
+
             viewModeToggle
         }
         .padding(.horizontal, 12)
@@ -276,9 +358,8 @@ struct LibraryView: View {
             columnHeaderButton(.size, minWidth: 56)
             columnHeaderButton(.dateAdded, minWidth: 70)
 
-            // View mode toggle on the right
-            Spacer().frame(width: 4)
-            viewModeToggle
+            // Matches the trailing spacer in each row
+            Color.clear.frame(width: 54, height: 1)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 4)
@@ -346,13 +427,28 @@ struct LibraryView: View {
         }
     }
 
+    private var filteredEmptyState: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "calendar")
+                .font(.system(size: 48))
+                .foregroundStyle(.quaternary)
+            Text("No images from \(appState.libraryDateFilter.label.lowercased())")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            Button("Show All Time") {
+                appState.libraryDateFilter = .all
+            }
+            .buttonStyle(.link)
+        }
+    }
+
     // MARK: - Selection Handling
 
     private func handleTap(entry: LibraryImageEntry, commandDown: Bool, shiftDown: Bool, entries: [LibraryImageEntry]) {
-        if commandDown {
-            appState.toggleLibraryImageSelection(entry.id, entry: entry)
-        } else if shiftDown {
+        if shiftDown {
             appState.selectLibraryImageRange(to: entry.id, entries: entries)
+        } else if commandDown || isSelecting {
+            appState.toggleLibraryImageSelection(entry.id, entry: entry)
         } else {
             appState.selectLibraryImage(entry.id, entry: entry)
         }
@@ -364,9 +460,19 @@ struct LibraryView: View {
 
     // MARK: - Grid View
 
-    private var imageGrid: some View {
-        let entries = allEntries
-        return ScrollView {
+    /// Checkmark badge shown on every image while in select mode.
+    private func selectionBadge(isSelected: Bool) -> some View {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+            .font(.system(size: 16))
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(.white, isSelected ? Color.accentColor : Color.black.opacity(0.35))
+            .shadow(radius: 1)
+            .padding(4)
+            .allowsHitTesting(false)
+    }
+
+    private func imageGrid(_ entries: [LibraryImageEntry]) -> some View {
+        ScrollView {
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: thumbnailMaxSize), spacing: 8)],
                 spacing: 8
@@ -385,6 +491,11 @@ struct LibraryView: View {
                             savedImageURL: savedURL,
                             entries: entries
                         )
+                        .overlay(alignment: .topTrailing) {
+                            if isSelecting {
+                                selectionBadge(isSelected: isSelected)
+                            }
+                        }
                     }
                 }
             }
@@ -459,9 +570,8 @@ struct LibraryView: View {
 
     // MARK: - List View
 
-    private var imageList: some View {
-        let entries = allEntries
-        return ScrollView {
+    private func imageList(_ entries: [LibraryImageEntry]) -> some View {
+        ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(entries) { entry in
                     if let root = projectRoot {
@@ -480,6 +590,12 @@ struct LibraryView: View {
 
         return HStack(spacing: 0) {
             listThumbnail(url: thumbURL, savedImageURL: savedImageURL)
+                .overlay(alignment: .topTrailing) {
+                    if isSelecting {
+                        selectionBadge(isSelected: isSelected)
+                            .scaleEffect(0.8)
+                    }
+                }
                 .padding(.trailing, 10)
 
             Text(entry.fileName)

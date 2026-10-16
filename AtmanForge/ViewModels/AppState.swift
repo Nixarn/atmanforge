@@ -24,6 +24,35 @@ enum LibraryViewMode: String, CaseIterable {
     case grid, list
 }
 
+/// How far back the Activity and Library tabs look. Each tab keeps its own.
+enum DateFilter: String, CaseIterable {
+    case week, twoWeeks, month, threeMonths, sixMonths, all
+
+    var label: String {
+        switch self {
+        case .week: return "Last Week"
+        case .twoWeeks: return "Last 2 Weeks"
+        case .month: return "Last Month"
+        case .threeMonths: return "Last 3 Months"
+        case .sixMonths: return "Last 6 Months"
+        case .all: return "All Time"
+        }
+    }
+
+    /// Items created before this are hidden; nil shows everything.
+    func cutoff(from now: Date = Date()) -> Date? {
+        let cal = Calendar.current
+        switch self {
+        case .week: return cal.date(byAdding: .day, value: -7, to: now)
+        case .twoWeeks: return cal.date(byAdding: .day, value: -14, to: now)
+        case .month: return cal.date(byAdding: .month, value: -1, to: now)
+        case .threeMonths: return cal.date(byAdding: .month, value: -3, to: now)
+        case .sixMonths: return cal.date(byAdding: .month, value: -6, to: now)
+        case .all: return nil
+        }
+    }
+}
+
 /// A reference image plus a stable identity. The grid used to key thumbnails by
 /// array index, which made removing one animate as though the *last* had gone.
 struct ReferenceImage: Identifiable, Equatable {
@@ -73,6 +102,14 @@ class AppState {
     var librarySortOrder: LibrarySortOrder = .dateAdded
     var librarySortAscending: Bool = false
     var libraryViewMode: LibraryViewMode = .grid
+    var activityDateFilter: DateFilter =
+        DateFilter(rawValue: UserDefaults.standard.string(forKey: "activityDateFilter") ?? "") ?? .all {
+        didSet { UserDefaults.standard.set(activityDateFilter.rawValue, forKey: "activityDateFilter") }
+    }
+    var libraryDateFilter: DateFilter =
+        DateFilter(rawValue: UserDefaults.standard.string(forKey: "libraryDateFilter") ?? "") ?? .all {
+        didSet { UserDefaults.standard.set(libraryDateFilter.rawValue, forKey: "libraryDateFilter") }
+    }
 
     // MARK: - Image Inspector
     var selectedImageJob: GenerationJob?
@@ -652,9 +689,10 @@ class AppState {
     }
 
     /// Request deletion: check preferences, show confirmation or delete immediately
-    func requestDeleteLibraryImages(_ ids: Set<String>) {
+    /// `alwaysConfirm` ignores "Don't Ask Again", for bulk deletes from select mode.
+    func requestDeleteLibraryImages(_ ids: Set<String>, alwaysConfirm: Bool = false) {
         guard !ids.isEmpty else { return }
-        if projectPreferences.skipDeleteConfirmation {
+        if projectPreferences.skipDeleteConfirmation && !alwaysConfirm {
             pendingDeleteIDs = ids
             confirmDeleteLibraryImages()
         } else {
