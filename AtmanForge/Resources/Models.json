@@ -198,7 +198,7 @@
       "maxImages": 4,
       "nativeBatchKey": null,
       "maxReferenceImages": 1,
-      "referenceKey": { "name": "image", "kind": "single" },
+      "referenceKey": { "name": "image", "kind": "single", "encoding": "dataURI" },
       "staticInputs": {},
       "parameters": [
         { "key": "quality", "label": "Quality", "control": "picker",

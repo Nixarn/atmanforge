@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import UniformTypeIdentifiers
 
 class ReplicateProvider: AIProvider {
     private let apiKey: String
@@ -160,7 +162,9 @@ class ReplicateProvider: AIProvider {
         }
 
         if !request.referenceImages.isEmpty, let refKey = request.model.referenceKey {
-            let fileURLs = try await uploadReferenceImages(request.referenceImages)
+            let fileURLs = refKey.encoding == .dataURI
+                ? request.referenceImages.map(Self.dataURI(for:))
+                : try await uploadReferenceImages(request.referenceImages)
             switch refKey.kind {
             case .single:
                 if let first = fileURLs.first { input[refKey.name] = first }
@@ -200,6 +204,38 @@ class ReplicateProvider: AIProvider {
             }
             return results.sorted { $0.0 < $1.0 }.map(\.1)
         }
+    }
+
+    /// Replicate recommends data URIs only under 1 MB, so larger images are
+    /// re-encoded as JPEG at a 2048 px long edge first.
+    static func dataURI(for data: Data) -> String {
+        let limit = 1_000_000
+        var payload = data
+        var mime = mimeType(for: data)
+        if data.count > limit,
+           let source = CGImageSourceCreateWithData(data as CFData, nil) {
+            for maxPixels in [2048, 1536, 1024] {
+                let options: [CFString: Any] = [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceThumbnailMaxPixelSize: maxPixels,
+                ]
+                guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { break }
+                let out = NSMutableData()
+                guard let dest = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { break }
+                CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
+                guard CGImageDestinationFinalize(dest) else { break }
+                payload = out as Data
+                mime = "image/jpeg"
+                if payload.count <= limit { break }
+            }
+        }
+        return "data:\(mime);base64,\(payload.base64EncodedString())"
+    }
+
+    /// Reference images are PNG or JPEG after `AppState.normalizeImageData`.
+    static func mimeType(for data: Data) -> String {
+        data.starts(with: [0xFF, 0xD8, 0xFF]) ? "image/jpeg" : "image/png"
     }
 
     private func uploadFile(_ data: Data, filename: String) async throws -> String {

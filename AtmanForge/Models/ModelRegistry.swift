@@ -10,8 +10,14 @@ enum ModelKind: String, Codable {
 
 struct ReferenceKeySpec: Codable, Equatable {
     enum Kind: String, Codable { case single, array }
+    /// How images reach the model. `upload` (the default) goes through
+    /// Replicate's Files API, whose URLs have no extension. Models that pick
+    /// the format from the extension (`xai/grok-imagine-image-2`) need
+    /// `dataURI`, which Replicate writes to a file named from the MIME type.
+    enum Encoding: String, Codable { case upload, dataURI }
     let name: String
     let kind: Kind
+    let encoding: Encoding?
 }
 
 enum ParameterControl: String, Codable {
