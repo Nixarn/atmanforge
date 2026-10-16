@@ -158,6 +158,13 @@ struct ModelDefinition: Codable, Identifiable, Hashable {
     /// Aspect ratio -> resolution -> the literal value to send for `sizeKey`.
     /// Sparse on purpose: gpt-image-2 offers 4K at 16:9 but not at 1:1.
     let sizeMatrix: [String: [String: String]]?
+    /// Provider key for the resolution tier. Omit for "resolution";
+    /// `bytedance/seedream-5-lite` calls it "size".
+    let resolutionKey: String?
+    /// Resolution tier ("1K") -> the literal value to send under `resolutionKey`,
+    /// for models whose enum spells tiers differently (`krea/krea-3` wants "1k").
+    /// Tiers missing from the map are sent as-is.
+    let resolutionValues: [String: String]?
     /// Listed Replicate price per output image. Omit when unknown; the app
     /// then shows no estimate for this model.
     let cost: CostSpec?
@@ -205,6 +212,11 @@ struct ModelDefinition: Codable, Identifiable, Hashable {
                        parameters: [String: ParameterValue]) -> Double? {
         guard let cost else { return nil }
         return cost.unitCost(resolution: resolution, parameters: parameters) * Double(imageCount)
+    }
+
+    /// The value to send under `resolutionKey` for `resolution`.
+    func resolutionValue(for resolution: ImageResolution) -> String {
+        resolutionValues?[resolution.rawValue] ?? resolution.rawValue
     }
 
     static func parseSize(_ size: String) -> (width: Int, height: Int)? {
@@ -394,6 +406,15 @@ final class ModelRegistry {
                 throw RegistryError.validation("\(m.id): \"maxReferenceImages\" must be ≥ 0")
             }
             try validateSizeMatrix(m)
+            for resKey in (m.resolutionValues ?? [:]).keys {
+                guard let res = ImageResolution(rawValue: resKey) else {
+                    throw RegistryError.validation("\(m.id): resolutionValues has unknown resolution \"\(resKey)\"")
+                }
+                if !m.resolutions.contains(res) {
+                    throw RegistryError.validation(
+                        "\(m.id): resolutionValues lists \"\(resKey)\", which is not in \"resolutions\"")
+                }
+            }
             try validateCost(m)
             var paramKeys = Set<String>()
             for spec in m.parameters {

@@ -167,6 +167,61 @@
       ]
     },
     {
+      "id": "krea-3",
+      "displayName": "Krea 3",
+      "kind": "generation",
+      "replicateModelID": "krea/krea-3",
+      "cost": { "perImage": 0.03, "byResolution": { "1K": 0.03, "2K": 0.06 }, "approximate": true },
+      "aspectRatios": ["9:16", "2:3", "3:4", "4:5", "1:1", "5:4", "4:3", "3:2", "16:9", "21:9"],
+      "resolutions": ["1K", "2K"],
+      "resolutionValues": { "1K": "1k", "2K": "2k" },
+      "maxImages": 4,
+      "nativeBatchKey": null,
+      "maxReferenceImages": 8,
+      "referenceKey": { "name": "images", "kind": "array" },
+      "staticInputs": {},
+      "parameters": [
+        { "key": "thinking_mode", "label": "Thinking", "control": "picker",
+          "options": ["fast", "high"], "default": "fast" },
+        { "key": "regional_edit", "label": "Regional Edit (Experimental)", "control": "toggle", "default": false }
+      ]
+    },
+    {
+      "id": "grok-imagine-image-2",
+      "displayName": "Grok Imagine 2.0",
+      "kind": "generation",
+      "replicateModelID": "xai/grok-imagine-image-2",
+      "cost": { "perImage": 0.04, "approximate": true },
+      "aspectRatios": ["9:16", "2:3", "3:4", "1:1", "4:3", "3:2", "16:9"],
+      "resolutions": ["1K", "2K"],
+      "resolutionValues": { "1K": "1k", "2K": "2k" },
+      "maxImages": 4,
+      "nativeBatchKey": null,
+      "maxReferenceImages": 1,
+      "referenceKey": { "name": "image", "kind": "single" },
+      "staticInputs": {},
+      "parameters": [
+        { "key": "quality", "label": "Quality", "control": "picker",
+          "options": ["medium", "low"], "default": "medium" }
+      ]
+    },
+    {
+      "id": "seedream-5-lite",
+      "displayName": "Seedream 5.0 Lite",
+      "kind": "generation",
+      "replicateModelID": "bytedance/seedream-5-lite",
+      "cost": 0.035,
+      "aspectRatios": ["9:16", "2:3", "3:4", "1:1", "4:3", "3:2", "16:9", "21:9"],
+      "resolutions": ["2K", "3K"],
+      "resolutionKey": "size",
+      "maxImages": 4,
+      "nativeBatchKey": null,
+      "maxReferenceImages": 14,
+      "referenceKey": { "name": "image_input", "kind": "array" },
+      "staticInputs": { "output_format": "png" },
+      "parameters": []
+    },
+    {
       "id": "qwen-image",
       "displayName": "Qwen Image",
       "kind": "generation",

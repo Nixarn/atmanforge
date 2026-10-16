@@ -58,6 +58,7 @@ enum ImageResolution: String, CaseIterable, Codable {
     case r512 = "512"
     case r1k = "1K"
     case r2k = "2K"
+    case r3k = "3K"
     case r4k = "4K"
 
     var displayName: String { rawValue }
@@ -67,6 +68,7 @@ enum ImageResolution: String, CaseIterable, Codable {
         case .r512: return 512
         case .r1k: return 1024
         case .r2k: return 2048
+        case .r3k: return 3072
         case .r4k: return 4096
         }
     }

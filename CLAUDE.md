@@ -43,7 +43,8 @@ guards. Some other call sites are guarded; the platform list is aspirational, no
   sends that one string under `sizeKey`. `openai/gpt-image-2` needs this: its `aspect_ratio` enum accepts *either* a
   ratio or explicit `WIDTHxHEIGHT`, and the sizes it offers are a sparse matrix — 4K exists at 16:9 and 9:16 but not at
   1:1. Hence `ModelDefinition.resolutions(for:)`, which is per-aspect-ratio, and `AppState.onAspectRatioChanged()`,
-  which reclamps the resolution when the ratio changes.
+  which reclamps the resolution when the ratio changes. Models that take a separate resolution but spell it differently
+  use `resolutionKey` (e.g. Seedream's `"size"`) and/or `resolutionValues` (e.g. Krea/Grok want `"1k"`, not `"1K"`).
 
 - **Cost estimates.** `ModelDefinition.cost` (`CostSpec`, optional) holds Replicate's listed USD price per output
   image: a flat number, or `perImage` plus `byResolution` / `parameterKey` + `byParameterValue` tiers, and an

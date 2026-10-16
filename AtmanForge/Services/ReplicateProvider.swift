@@ -155,7 +155,7 @@ class ReplicateProvider: AIProvider {
         } else {
             input["aspect_ratio"] = request.aspectRatio.rawValue
             if request.model.supportsResolution, let resolution = request.resolution {
-                input["resolution"] = resolution.rawValue
+                input[request.model.resolutionKey ?? "resolution"] = request.model.resolutionValue(for: resolution)
             }
         }
 
