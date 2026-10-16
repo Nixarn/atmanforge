@@ -234,8 +234,16 @@ class AppState {
             selectedAspectRatio = model.aspectRatios.first ?? .r1_1
         }
         clampResolution(for: model)
-        for spec in model.parameters where parameterValues[spec.key] == nil {
-            parameterValues[spec.key] = spec.defaultValue
+        // Values are keyed by parameter name across models, so a "quality" of
+        // "auto" left by GPT Image 2 would be rejected by Grok's low/medium enum.
+        for spec in model.parameters {
+            let current = parameterValues[spec.key]
+            let isOffered = spec.options.map { options in
+                current?.stringValue.map(options.contains) ?? false
+            } ?? true
+            if current == nil || !isOffered {
+                parameterValues[spec.key] = spec.defaultValue
+            }
         }
     }
 
