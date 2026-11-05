@@ -750,10 +750,13 @@ struct LibraryView: View {
             }
 
             if isMulti, let root = projectRoot {
-                OpenWithMenuItems(fileURLs: appState.selectedLibraryImageIDs.map {
+                let urls = appState.selectedLibraryImageIDs.map {
                     root.appendingPathComponent("generations/\($0)")
-                })
+                }
+                CopyImageMenuItem(fileURLs: urls)
+                OpenWithMenuItems(fileURLs: urls)
             } else {
+                CopyImageMenuItem(fileURLs: [fileURL])
                 OpenWithMenuItems(fileURLs: [fileURL])
             }
             #endif

@@ -449,6 +449,7 @@ struct ThumbnailHoverView: View {
             }
 
             #if os(macOS)
+            CopyImageMenuItem(fileURLs: multiSelectedImageURLs ?? [fileURL])
             OpenWithMenuItems(fileURLs: multiSelectedImageURLs ?? [fileURL])
             #endif
 

@@ -473,6 +473,7 @@ struct ImageInspectorView: View {
             Label("Show in Finder", systemImage: "folder")
         }
 
+        CopyImageMenuItem(fileURLs: [imageURL])
         OpenWithMenuItems(fileURLs: [imageURL])
 
         Button {

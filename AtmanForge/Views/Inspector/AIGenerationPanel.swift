@@ -12,6 +12,7 @@ struct AIGenerationPanel: View {
     @State private var isDropTargeted = false
     @State private var promptDebounceTask: Task<Void, Never>?
     @State private var sketchingReferenceIndex: Int?
+    @State private var isPromptExpanded = false
 
     private var model: ModelDefinition? { appState.selectedModel }
     private var maxRefImages: Int { model?.maxReferenceImages ?? 0 }
@@ -115,6 +116,7 @@ struct AIGenerationPanel: View {
                                 }
                                 .contextMenu {
                                     #if os(macOS)
+                                    CopyImageMenuItem(fileURLs: [], imageData: [reference.data])
                                     Button {
                                         sketchingReferenceIndex = index
                                     } label: {
@@ -217,6 +219,33 @@ struct AIGenerationPanel: View {
                     .padding(6)
                     .background(.background.secondary)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
+
+                HStack {
+                    Button {
+                        isPromptExpanded = true
+                    } label: {
+                        Label("Expand", systemImage: "arrow.up.left.and.arrow.down.right")
+                            .font(.subheadline)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Edit the prompt in a larger window")
+
+                    Spacer()
+
+                    if !appState.prompt.isEmpty {
+                        Button {
+                            clearPrompt()
+                        } label: {
+                            Text("Clear")
+                                .font(.caption)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                    }
+                }
             }
 
             HStack {
@@ -358,6 +387,9 @@ struct AIGenerationPanel: View {
             }
         }
         #endif
+        .sheet(isPresented: $isPromptExpanded) {
+            ExpandedPromptEditor(prompt: $appState.prompt, onClear: clearPrompt)
+        }
         .onChange(of: appState.prompt) {
             promptDebounceTask?.cancel()
             promptDebounceTask = Task {
@@ -386,6 +418,14 @@ struct AIGenerationPanel: View {
         .onChange(of: appState.referenceImages) {
             appState.commitUndoCheckpoint()
         }
+    }
+
+    /// Checkpoints the typed text first so Undo brings the cleared prompt back.
+    private func clearPrompt() {
+        promptDebounceTask?.cancel()
+        appState.commitUndoCheckpoint()
+        appState.prompt = ""
+        appState.commitUndoCheckpoint()
     }
 
     private func costLabel(_ cost: Double, count: Int, approximate: Bool) -> String {
@@ -572,6 +612,37 @@ private struct APIKeyBanner: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
+    }
+}
+
+/// A larger editor for the same prompt, with a bigger font for long prompts.
+private struct ExpandedPromptEditor: View {
+    @Binding var prompt: String
+    let onClear: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Prompt")
+                .font(.headline)
+
+            TextEditor(text: $prompt)
+                .font(.title3)
+                .scrollContentBackground(.hidden)
+                .padding(10)
+                .background(.background.secondary)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+
+            HStack {
+                Button("Clear", action: onClear)
+                    .disabled(prompt.isEmpty)
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 560, idealWidth: 680, minHeight: 380, idealHeight: 480)
     }
 }
 
