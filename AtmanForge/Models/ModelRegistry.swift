@@ -174,6 +174,10 @@ struct ModelDefinition: Codable, Identifiable, Hashable {
     /// Listed Replicate price per output image. Omit when unknown; the app
     /// then shows no estimate for this model.
     let cost: CostSpec?
+    /// The model's id on OpenAI's own API ("gpt-image-2"). When set and the
+    /// user has saved an OpenAI key, generations go straight to OpenAI instead
+    /// of through Replicate.
+    let openaiModelID: String?
 
     /// Whether a fresh install shows this model before the user touches
     /// Settings -> Models. Hidden models are still selectable by un-hiding them.
@@ -401,6 +405,9 @@ final class ModelRegistry {
             }
             if m.replicateModelID.isEmpty {
                 throw RegistryError.validation("\(m.id): \"replicateModelID\" is empty")
+            }
+            if let openaiID = m.openaiModelID, openaiID.isEmpty {
+                throw RegistryError.validation("\(m.id): \"openaiModelID\" is empty")
             }
             if m.aspectRatios.isEmpty {
                 throw RegistryError.validation("\(m.id): \"aspectRatios\" is empty")

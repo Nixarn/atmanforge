@@ -197,7 +197,7 @@ struct ActivityView: View {
                             .monospacedDigit()
                             .help(job.isCostApproximate
                                   ? "Rough estimate: this model is billed by output size"
-                                  : "Estimated from Replicate's listed price")
+                                  : "Estimated from the model's listed per-image price")
                     }
                     if job.status == .running || job.status == .pending {
                         elapsedTimeView(job: job)

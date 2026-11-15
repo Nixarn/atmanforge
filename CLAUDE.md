@@ -2,7 +2,8 @@
 
 ## Overview
 AtmanForge is a macOS app for generating images with AI models. Users bring their own API keys (BYOK) — no backend or
-subscription required. Replicate is currently the only provider.
+subscription required. Replicate runs every model; an optional OpenAI platform key sends the GPT Image models to
+OpenAI directly.
 
 ## Tech Stack
 - SwiftUI, `@Observable` (not Combine/ObservableObject)
@@ -18,7 +19,7 @@ guards. Some other call sites are guarded; the platform list is aspirational, no
   on-disk form), `CanvasModel` (`AspectRatio`, `ImageResolution`), `ProjectModel`
 - `AtmanForge/ViewModels/AppState.swift` — the hub. Generation params, job list, library selection, undo/redo, toasts.
   Every generation funnels through the private `runGeneration(...)`.
-- `AtmanForge/Services/` — `ReplicateProvider` (the only `AIProvider`), `ProjectManager` (disk I/O), `KeychainManager`,
+- `AtmanForge/Services/` — `ReplicateProvider` and `OpenAIProvider` (the `AIProvider`s), `ProjectManager` (disk I/O), `KeychainManager`,
   `ThumbnailCache`
 - `AtmanForge/Views/` — sidebar (`AIGenerationPanel`) / center (Activity | Library tabs) / inspector
 - `AtmanForge/Resources/Models.json` — the bundled model list
@@ -52,6 +53,12 @@ guards. Some other call sites are guarded; the platform list is aspirational, no
   `estimatedCost` (persisted in `ActivityRecord`), then re-stores `unit × images actually saved` on completion and
   clears it on failure. `showCostEstimates` in Settings hides it in both the panel and Activity. Prices were read
   off replicate.com in September 2026 and will drift; they are estimates, not billing.
+
+- **Provider routing.** `AppState.makeProvider(for:)` picks `OpenAIProvider` when the model has an `openaiModelID`
+  *and* an OpenAI key is saved (`APIKey.openai`), otherwise `ReplicateProvider`. `OpenAIProvider` posts JSON to
+  `/v1/images/generations`, or `/v1/images/edits` when there are reference images (sent as base64 data URLs), reusing
+  the Replicate-named parameter keys from `Models.json` since they match OpenAI's. It is one blocking request with no
+  server-side cancel; `cancelJob` cancels the Swift task instead. Background removal is Replicate-only.
 
 - **Batching:** models with a `nativeBatchKey` request N images in one prediction. Models without one get N separate
   predictions, created sequentially with a user-configurable throttle delay, then polled in parallel. Partial failures

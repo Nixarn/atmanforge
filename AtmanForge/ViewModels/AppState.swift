@@ -125,7 +125,12 @@ class AppState {
     var projectPreferences = ProjectPreferences()
 
     // MARK: - App Settings
-    var hasAPIKey: Bool = false
+    var hasReplicateKey: Bool = false
+    var hasOpenAIKey: Bool = false
+    var hasAPIKey: Bool { hasReplicateKey || hasOpenAIKey }
+
+    /// Running generations by job id, so cancelling a job also stops its request.
+    @ObservationIgnored private var generationTasks: [UUID: Task<Void, Never>] = [:]
 
     var parallelRequestDelay: TimeInterval {
         get { UserDefaults.standard.object(forKey: "parallelRequestDelay") as? TimeInterval ?? 5.0 }
@@ -230,8 +235,28 @@ class AppState {
     }
 
     func refreshAPIKeyStatus() {
-        let key = KeychainManager.load(key: "replicate_api_key")
-        hasAPIKey = key != nil && !key!.isEmpty
+        hasReplicateKey = APIKey.replicate.stored != nil
+        hasOpenAIKey = APIKey.openai.stored != nil
+    }
+
+    /// Why the selected model can't run with the keys saved so far, or nil
+    /// when it can.
+    var missingKeyMessage: String? {
+        guard let model = selectedModel else { return hasAPIKey ? nil : "API key not set" }
+        if hasReplicateKey || (hasOpenAIKey && model.openaiModelID != nil) { return nil }
+        return model.openaiModelID != nil ? "OpenAI or Replicate API key not set" : "Replicate API key not set"
+    }
+
+    /// OpenAI's models go straight to OpenAI when the user has saved an OpenAI
+    /// key; everything else, and OpenAI's models without one, uses Replicate.
+    private func makeProvider(for model: ModelDefinition) -> (any AIProvider)? {
+        if model.openaiModelID != nil, let key = APIKey.openai.stored {
+            return OpenAIProvider(apiKey: key)
+        }
+        if let key = APIKey.replicate.stored {
+            return ReplicateProvider(apiKey: key)
+        }
+        return nil
     }
 
     var selectedProject: Project? {
@@ -970,8 +995,10 @@ class AppState {
             return
         }
 
-        guard let apiKey = KeychainManager.load(key: "replicate_api_key"), !apiKey.isEmpty else {
-            errorMessage = "No Replicate API key configured. Add it in Settings."
+        guard let provider = makeProvider(for: model) else {
+            errorMessage = model.openaiModelID != nil
+                ? "No OpenAI or Replicate API key configured. Add one in Settings."
+                : "No Replicate API key configured. Add it in Settings."
             statusMessage = "API key missing."
             return
         }
@@ -1014,9 +1041,8 @@ class AppState {
             parameters: parameters
         )
 
-        let provider = ReplicateProvider(apiKey: apiKey)
-
-        Task {
+        generationTasks[job.id] = Task {
+            defer { generationTasks[job.id] = nil }
             do {
                 let result = try await provider.generateImage(request: request, parallelDelay: parallelRequestDelay) { [weak self] cancelURL, paramsJSON in
                     Task { @MainActor in
@@ -1024,7 +1050,7 @@ class AppState {
                         if job.startedAt == nil {
                             job.startedAt = Date()
                         }
-                        job.cancelURLs.append(cancelURL)
+                        if let cancelURL { job.cancelURLs.append(cancelURL) }
                         if let paramsJSON { job.requestParamsJSON = paramsJSON }
                     }
                 }
@@ -1051,7 +1077,7 @@ class AppState {
                 job.thumbnailPaths = saved.thumbnailPaths
                 job.completedAt = Date()
                 job.status = .completed
-                // Replicate bills official models per output image, so charge
+                // Providers bill per output image, so charge
                 // for what came back rather than what was asked for.
                 job.estimatedCost = unitCost.map { $0 * Double(saved.imagePaths.count) }
                 imageVersion += 1
@@ -1113,7 +1139,10 @@ class AppState {
         statusMessage = "Cancelled"
         saveActivity()
 
-        guard let apiKey = KeychainManager.load(key: "replicate_api_key"), !apiKey.isEmpty else { return }
+        // Stops the request itself; an OpenAI job has nothing else to cancel.
+        generationTasks[job.id]?.cancel()
+
+        guard !cancelURLs.isEmpty, let apiKey = APIKey.replicate.stored else { return }
         let provider = ReplicateProvider(apiKey: apiKey)
 
         Task.detached {
@@ -1126,8 +1155,8 @@ class AppState {
     func removeBackground(job: GenerationJob, imageIndex: Int) {
         guard let projectRoot = projectManager.projectsRootURL else { return }
         guard imageIndex < job.savedImagePaths.count else { return }
-        guard let apiKey = KeychainManager.load(key: "replicate_api_key"), !apiKey.isEmpty else {
-            errorMessage = "No Replicate API key configured. Add it in Settings."
+        guard let apiKey = APIKey.replicate.stored else {
+            errorMessage = "Background removal needs a Replicate API key. Add it in Settings."
             return
         }
         guard let bgModel = ModelRegistry.shared.backgroundRemovalModel else {

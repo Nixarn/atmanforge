@@ -13,7 +13,7 @@ class ReplicateProvider: AIProvider {
         self.apiKey = apiKey
     }
 
-    func generateImage(request: GenerationRequest, parallelDelay: TimeInterval = 5.0, onPredictionCreated: @Sendable @escaping (String, String?) -> Void) async throws -> GenerationResult {
+    func generateImage(request: GenerationRequest, parallelDelay: TimeInterval = 5.0, onPredictionCreated: @Sendable @escaping (String?, String?) -> Void) async throws -> GenerationResult {
         let input = try await buildInput(for: request)
 
         let sanitizedInput: [String: Any] = input.filter { key, _ in
@@ -163,7 +163,7 @@ class ReplicateProvider: AIProvider {
 
         if !request.referenceImages.isEmpty, let refKey = request.model.referenceKey {
             let fileURLs = refKey.encoding == .dataURI
-                ? request.referenceImages.map(Self.dataURI(for:))
+                ? request.referenceImages.map { Self.dataURI(for: $0) }
                 : try await uploadReferenceImages(request.referenceImages)
             switch refKey.kind {
             case .single:
@@ -206,10 +206,9 @@ class ReplicateProvider: AIProvider {
         }
     }
 
-    /// Replicate recommends data URIs only under 1 MB, so larger images are
-    /// re-encoded as JPEG at a 2048 px long edge first.
-    static func dataURI(for data: Data) -> String {
-        let limit = 1_000_000
+    /// Images over `limit` bytes are re-encoded as JPEG at a 2048 px long edge
+    /// first. The default is Replicate's: it recommends data URIs under 1 MB.
+    static func dataURI(for data: Data, limit: Int = 1_000_000) -> String {
         var payload = data
         var mime = mimeType(for: data)
         if data.count > limit,

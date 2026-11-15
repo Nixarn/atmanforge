@@ -26,7 +26,7 @@ Generate stunning images with state-of-the-art AI models. Bring your own API key
 
 - macOS 15.0 or later
 - Xcode 16.0 or later (for building)
-- A [Replicate](https://replicate.com) API key — currently the only supported provider for accessing AI models
+- A [Replicate](https://replicate.com) API key, which runs every model — and/or an [OpenAI](https://platform.openai.com/api-keys) API key, which runs the GPT Image models directly
 
 ## Getting Started
 
@@ -51,11 +51,15 @@ Select your target device and press `⌘R` to build and run.
 
 1. Open AtmanForge
 2. Go to **Settings** (⌘,)
-3. Enter your [Replicate API key](https://replicate.com/account/api-tokens)
+3. Enter your [Replicate API key](https://replicate.com/account/api-tokens), your [OpenAI API key](https://platform.openai.com/api-keys), or both
 
 ## Supported Models
 
-AtmanForge currently uses [Replicate](https://replicate.com) as its sole provider to access AI models. You'll need a Replicate API key to use the app.
+AtmanForge reaches every model through [Replicate](https://replicate.com) with your Replicate API key. If you also
+save an OpenAI API key, the GPT Image models are sent straight to OpenAI's Images API instead and billed by OpenAI;
+remove the OpenAI key in Settings to route them through Replicate again. Background removal always uses Replicate.
+OpenAI may require [organization verification](https://platform.openai.com/settings/organization/general) before a
+key can use its image models.
 
 | Model | Replicate model | Reference images | Price per image* | Notes |
 |-------|-----------------|------------------|------------------|-------|
@@ -76,6 +80,7 @@ AtmanForge currently uses [Replicate](https://replicate.com) as its sole provide
 \* Replicate's listed prices as of September 2026. The app multiplies the per-image price by the number of images
 and shows the total next to the Generate button and on each Activity entry. Prices marked `~` depend on the output
 size, which the app can't know in advance. These are estimates — your Replicate billing page is the source of truth.
+Models sent to OpenAI directly are billed by OpenAI per token, so the figure is rougher still for those.
 Turn them off under **Settings → Generation → Show cost estimates**.
 
 Any model can be hidden from the picker under **Settings → Models**.
@@ -110,6 +115,7 @@ copy.
 | `displayName` | string | Shown in the model picker |
 | `kind` | `"generation"` or `"background-removal"` | Only one background-removal model is used |
 | `replicateModelID` | string | e.g. `"owner/model-name"` |
+| `openaiModelID` | string | Optional. The model's id on OpenAI's API, e.g. `"gpt-image-2"`. When set and an OpenAI key is saved, the model is called on OpenAI directly: `quality`, `background` and other parameters are sent under the same keys, the image count as `n`, and the size as `WIDTHxHEIGHT` |
 | `aspectRatios` | array of strings | Must be non-empty. From `8:1` down to `1:8` |
 | `resolutions` | array of strings | `"512"`, `"1K"`, `"2K"`, `"4K"`. Empty means the model has no resolution control |
 | `maxImages` | integer ≥ 1 | Upper bound on the image-count stepper |
@@ -121,7 +127,7 @@ copy.
 | `visibleByDefault` | bool | Omit (or `true`) to show the model in a fresh install's picker. `false` starts it hidden, still switchable under **Settings → Models** |
 | `cost` | number or object | Price per output image in USD, see below. Omit and the app shows no estimate for this model |
 
-All fields except `nativeBatchKey`, `referenceKey`, `visibleByDefault`, and `cost` must be present — arrays and objects may be empty, but not omitted.
+All fields except `openaiModelID`, `nativeBatchKey`, `referenceKey`, `visibleByDefault`, and `cost` must be present — arrays and objects may be empty, but not omitted.
 
 Out of the box the picker shows Gemini 3.0 Pro, Nano Banana 2.1, GPT Image 2, GPT Image 2.5 Sunburst, and GPT Image
 2.5 Flare; the rest ship hidden. Once you change any toggle in **Settings → Models**, your choice sticks and these
@@ -196,6 +202,8 @@ container.
 ```
 ~/Library/Containers/com.turbolynx.AtmanForge/Data/Library/Application Support/com.turbolynx.AtmanForge/replicate_api_key
 ```
+
+An OpenAI key is stored the same way, next to it, as `openai_api_key`.
 
 The encryption key is derived from your Mac's hardware UUID, so the file is useless if copied to another machine, and
 the sandbox container keeps other sandboxed apps out of it. This is not Keychain-grade protection, though: a

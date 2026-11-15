@@ -21,8 +21,8 @@ struct AIGenerationPanel: View {
         @Bindable var appState = appState
 
         VStack(alignment: .leading, spacing: 12) {
-            if !appState.hasAPIKey {
-                APIKeyBanner(appState: appState)
+            if let missingKey = appState.missingKeyMessage {
+                APIKeyBanner(appState: appState, message: missingKey)
             }
 
             Text("Model")
@@ -339,7 +339,7 @@ struct AIGenerationPanel: View {
                     .frame(maxWidth: .infinity)
                     .help(approximate
                           ? "Rough estimate: this model is billed by output size"
-                          : "Estimated from Replicate's listed price")
+                          : "Estimated from the model's listed per-image price")
             }
 
             if let error = appState.errorMessage {
@@ -586,6 +586,7 @@ struct AIGenerationPanel: View {
 
 private struct APIKeyBanner: View {
     let appState: AppState
+    let message: String
 
     var body: some View {
         Button {
@@ -594,7 +595,7 @@ private struct APIKeyBanner: View {
             HStack(spacing: 6) {
                 Image(systemName: "key")
                     .font(.caption)
-                Text("API key not set")
+                Text(message)
                     .font(.caption)
                 Spacer()
                 Text("Settings")
