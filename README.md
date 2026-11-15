@@ -16,7 +16,7 @@ Generate stunning images with state-of-the-art AI models. Bring your own API key
 - **Multiple AI Models** — Gemini, GPT Image, Qwen, Z-Image, and FLUX.2. Switch between them instantly.
 - **Custom Models** — The model list is plain JSON. Add models or tweak parameters yourself, no rebuild required.
 - **Cost Estimates** — See what a generation will cost before you run it, and what each one cost afterwards. Can be turned off in Settings.
-- **Bring Your Own Keys** — Use your own API key, encrypted on-device and never sent anywhere but the provider.
+- **Bring Your Own Keys** — Use your own Replicate and/or OpenAI API key, encrypted on-device and never sent anywhere but that provider.
 - **Reference Images** — Guide AI generation with reference images. Sketch directly on them.
 - **Background Removal** — One-click background removal powered by [bria/remove-background](https://replicate.com/bria/remove-background).
 - **Project Organization** — Keep generations organized with full metadata and activity history.
@@ -47,7 +47,7 @@ open AtmanForge.xcodeproj
 
 Select your target device and press `⌘R` to build and run.
 
-### 4. Add your API key
+### 4. Add your API key(s)
 
 1. Open AtmanForge
 2. Go to **Settings** (⌘,)
@@ -58,7 +58,7 @@ Select your target device and press `⌘R` to build and run.
 AtmanForge reaches every model through [Replicate](https://replicate.com) with your Replicate API key. If you also
 save an OpenAI API key, the GPT Image models are sent straight to OpenAI's Images API instead and billed by OpenAI;
 remove the OpenAI key in Settings to route them through Replicate again. Background removal always uses Replicate.
-OpenAI may require [organization verification](https://platform.openai.com/settings/organization/general) before a
+An OpenAI key alone is enough if the GPT Image models are the only ones you use (background removal aside). OpenAI may require [organization verification](https://platform.openai.com/settings/organization/general) before a
 key can use its image models.
 
 | Model | Replicate model | Reference images | Price per image* | Notes |
@@ -70,6 +70,8 @@ key can use its image models.
 | GPT Image 2 | `openai/gpt-image-2` | up to 10 | $0.012 – $0.128 by quality | Quality, background incl. transparent; batches server-side |
 | GPT Image 2.5 Sunburst | `openai/gpt-image-2.5-sunburst` | up to 10 | $0.012 – $0.50 by quality | OpenAI's most capable; adds `xhigh` and `max` quality |
 | GPT Image 2.5 Flare | `openai/gpt-image-2.5-flare` | up to 10 | $0.012 – $0.50 by quality | OpenAI's fastest; same controls as Sunburst |
+| GPT Image 2.6 Sunburst | `openai/gpt-image-2.6-sunburst` | up to 10 | no estimate yet | Adds a complexity control |
+| GPT Image 2.6 Flare | `openai/gpt-image-2.6-flare` | up to 10 | $0.05 – $0.50 by quality | Adds a complexity control |
 | Qwen Image | `qwen/qwen-image` | 1 | $0.025 | |
 | Qwen Image 2512 | `qwen/qwen-image-2512` | 1 | $0.02 | |
 | Z-Image Turbo | `prunaai/z-image-turbo` | 1 | ~$0.005 | Billed by output megapixels |
@@ -189,14 +191,14 @@ AtmanForge/
 AtmanForge is designed with privacy in mind:
 
 - **Local Storage** — All images and project data are stored locally on your Mac
-- **Encrypted Keys** — Your API key is encrypted at rest and tied to your machine, never stored in plain text
+- **Encrypted Keys** — Your API keys are encrypted at rest and tied to your machine, never stored in plain text
 - **No Telemetry** — We don't collect any usage data or analytics
 - **Direct API Calls** — Requests go directly to AI providers, no middleman servers
 
-### How your API key is stored
+### How your API keys are stored
 
 AtmanForge is sandboxed but signed ad-hoc, with no Apple Developer Team ID. Keychain access depends on a stable
-signing identity, so the app stores its key itself instead: encrypted with AES-GCM and written inside its own sandbox
+signing identity, so the app stores its keys itself instead: encrypted with AES-GCM and written inside its own sandbox
 container.
 
 ```
@@ -209,7 +211,8 @@ The encryption key is derived from your Mac's hardware UUID, so the file is usel
 the sandbox container keeps other sandboxed apps out of it. This is not Keychain-grade protection, though: a
 non-sandboxed process running under your user account can read the file and re-derive the key, since a hardware UUID
 isn't a secret. That's the tradeoff for shipping without a signed developer build. If you'd rather not take it, revoke
-the key at [replicate.com](https://replicate.com/account/api-tokens) when you're done.
+the key at [replicate.com](https://replicate.com/account/api-tokens) or
+[platform.openai.com](https://platform.openai.com/api-keys) when you're done.
 
 ## Contributing
 
