@@ -50,6 +50,25 @@
       ]
     },
     {
+      "id": "nano-banana-3",
+      "displayName": "Nano Banana 3",
+      "kind": "generation",
+      "replicateModelID": "google/nano-banana-3",
+      "cost": { "perImage": 0.0336, "byResolution": { "1K": 0.0336, "2K": 0.0504, "4K": 0.1134, "8K": 0.3402 } },
+      "aspectRatios": ["9:16", "2:3", "3:4", "4:5", "1:1", "5:4", "4:3", "3:2", "16:9", "21:9"],
+      "resolutions": ["1K", "2K", "4K", "8K"],
+      "maxImages": 4,
+      "nativeBatchKey": null,
+      "maxReferenceImages": 14,
+      "referenceKey": { "name": "image_input", "kind": "array" },
+      "staticInputs": { "output_format": "png" },
+      "parameters": [
+        { "key": "transparent_background", "label": "Transparent Background", "control": "toggle", "default": false },
+        { "key": "thinking_level", "label": "Thinking", "control": "picker",
+          "options": ["high", "minimal"], "default": "high" }
+      ]
+    },
+    {
       "id": "gpt-image-1.5",
       "displayName": "GPT Image 1.5",
       "kind": "generation",

@@ -66,6 +66,7 @@ key can use its image models.
 | Gemini 2.5 | `google/nano-banana` | up to 6 | $0.039 | |
 | Gemini 3.0 Pro | `google/nano-banana-pro` | up to 14 | $0.15 (1K/2K), $0.30 (4K) | 1K / 2K / 4K output |
 | Nano Banana 2.1 | `google/nano-banana-2.1` | up to 14 | $0.0336 (1K), $0.0504 (2K), $0.1134 (4K) | 1K / 2K / 4K output; widest aspect range (1:8 → 8:1); optional Google Search / Image Search grounding |
+| Nano Banana 3 | `google/nano-banana-3` | up to 14 | $0.0336 (1K), $0.0504 (2K), $0.1134 (4K), $0.3402 (8K) | 1K / 2K / 4K / 8K output; native transparent backgrounds and subject cutouts; thinking level control |
 | GPT Image 1.5 | `openai/gpt-image-1.5` | up to 10 | $0.013 – $0.136 by quality | Quality, background, input fidelity; batches server-side |
 | GPT Image 2 | `openai/gpt-image-2` | up to 10 | $0.012 – $0.128 by quality | Quality, background incl. transparent; batches server-side |
 | GPT Image 2.5 Sunburst | `openai/gpt-image-2.5-sunburst` | up to 10 | $0.012 – $0.50 by quality | OpenAI's most capable; adds `xhigh` and `max` quality |
@@ -119,7 +120,7 @@ copy.
 | `replicateModelID` | string | e.g. `"owner/model-name"` |
 | `openaiModelID` | string | Optional. The model's id on OpenAI's API, e.g. `"gpt-image-2"`. When set and an OpenAI key is saved, the model is called on OpenAI directly: `quality`, `background` and other parameters are sent under the same keys, the image count as `n`, and the size as `WIDTHxHEIGHT` |
 | `aspectRatios` | array of strings | Must be non-empty. From `8:1` down to `1:8` |
-| `resolutions` | array of strings | `"512"`, `"1K"`, `"2K"`, `"4K"`. Empty means the model has no resolution control |
+| `resolutions` | array of strings | `"512"`, `"1K"`, `"2K"`, `"3K"`, `"4K"`, `"8K"`. Empty means the model has no resolution control |
 | `maxImages` | integer ≥ 1 | Upper bound on the image-count stepper |
 | `nativeBatchKey` | string or `null` | Input key for server-side batching. `null` means the app fires N separate predictions, spaced by the delay in Settings |
 | `maxReferenceImages` | integer ≥ 0 | `0` disables reference images |
@@ -131,7 +132,7 @@ copy.
 
 All fields except `openaiModelID`, `nativeBatchKey`, `referenceKey`, `visibleByDefault`, and `cost` must be present — arrays and objects may be empty, but not omitted.
 
-Out of the box the picker shows Gemini 3.0 Pro, Nano Banana 2.1, GPT Image 2, GPT Image 2.5 Sunburst, and GPT Image
+Out of the box the picker shows Gemini 3.0 Pro, Nano Banana 2.1, Nano Banana 3, GPT Image 2, GPT Image 2.5 Sunburst, and GPT Image
 2.5 Flare; the rest ship hidden. Once you change any toggle in **Settings → Models**, your choice sticks and these
 defaults no longer apply.
 
